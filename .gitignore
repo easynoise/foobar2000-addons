@@ -1,0 +1,38 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+ipch/
+
+# Build-Ordner
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+Win32/
+ARM64/
+[Bb]in/
+[Oo]bj/
+build/
+out/
+
+# Build-Artefakte
+*.obj
+*.pch
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.tlog
+*.log
+*.idb
+*.iobj
+*.ipdb
+
+# foobar2000-Pakete (nur als Release-Anhang)
+*.fb2k-component
