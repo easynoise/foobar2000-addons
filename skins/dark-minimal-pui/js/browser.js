@@ -141,7 +141,7 @@ function drawPlus(gr, b, col) {
 function on_paint(gr) {
     if (!W || !H) return;
     gr.FillSolidRect(0, 0, W, H, C.sidebar);
-    drawTabs(gr, '', hoverBtn);
+    drawTabs(gr, 'dir', hoverBtn);
     gr.GdiDrawText(path ? baseName(path) : 'Laufwerke', F.small, C.dim, px(20), px(40), W - px(40), px(18), TXT);
 
     const up = btnUp(), dr = btnDrives();
@@ -243,7 +243,7 @@ function on_mouse_lbtn_up(x, y) {
     if (!armed) return;
     armed = false;
     const b = hitButton(x, y), i = indexAt(y);
-    if (b.startsWith('tab:')) { if (b !== 'tab:') switchLeft(b.slice(4)); }
+    if (b.startsWith('tab:')) { if (b !== 'tab:dir') switchLeft(b.slice(4)); }
     else if (b === 'up') load(parentOf(path), true);
     else if (b === 'drives') load('', false);
     else if (b === 'add') { selected = i; addToPlaylist(entries[i]); window.Repaint(); }

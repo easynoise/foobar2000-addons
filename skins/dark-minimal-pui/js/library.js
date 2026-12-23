@@ -412,7 +412,7 @@ function on_mouse_lbtn_up(x, y) {
     if (!armed) return;
     armed = false;
     const b = hitButton(x, y), i = itemAt(x, y);
-    if (b.startsWith('tab:')) { if (b === 'tab:') switchLeft(''); }
+    if (b.startsWith('tab:')) { if (b === 'tab:dir') switchLeft('dir'); }
     else if (b === 'clear') setQuery('');
     else if (b === 'add') { selected = i; addNode(rowsList[i]); window.Repaint(); }
     else if (b === 'play') { selected = i; playNode(rowsList[i]); window.Repaint(); }

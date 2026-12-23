@@ -119,10 +119,10 @@ function roundRect(gr, x, y, w, h, r, col) {
     else gr.FillRoundRect(x, y, w, h, r, r, col);
 }
 
-// ---------- Reiter oben links: Ordner | Bibliothek ----------
-// Welches Panel oben links steht, sagt die Skin-Variable dm.left ('' = Ordner, 'lib' = Bibliothek).
+// ---------- Reiter oben links: Bibliothek | Ordner ----------
+// Welches Panel oben links steht, sagt die Skin-Variable dm.left ('dir' = Ordner, sonst Bibliothek).
 const LEFT_VAR = 'dm.left';
-const LEFT_TABS = [['', 'ORDNER', 54], ['lib', 'BIBLIOTHEK', 76]];
+const LEFT_TABS = [['lib', 'BIBLIOTHEK', 76], ['dir', 'ORDNER', 54]];
 function tabRects() {
     let x = px(20);
     return LEFT_TABS.map(([id, label, w]) => {

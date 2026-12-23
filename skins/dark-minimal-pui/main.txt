@@ -3,7 +3,7 @@
 // Skript in foo_ui_panels.ini steht (panel.<Name>.script).
 //
 //   ┌───────────────┬──────────────────────────────────────────────────────┐
-//   │ Browser/Library│ Playlist  (oder NowPlaying)                         │
+//   │ Library/Browser│ Playlist  (oder NowPlaying)                         │
 //   ├───────────────┤                                                      │
 //   │ Sidebar (40 %)│                     (60 %)                           │   Trennlinien verschiebbar
 //   ├───────────────┴────────────── Controls (84) ─────────────────────────┤
@@ -32,8 +32,8 @@ $puts(bhp,$ifgreater($getpvar(dm.bh),0,$getpvar(dm.bh),550))
 $puts(sb,$if($strcmp($getpvar(dm.sidebar),0),0,$eval(%_width% * $get(sbw) / 1000)))
 $puts(mid,$eval(%_height% - $get(bar)))
 $puts(bh,$if($strcmp($getpvar(dm.browser),0),0,$eval($get(mid) * $get(bhp) / 1000)))
-// Oben links: Ordner-Browser oder Bibliothek (Reiter, Skin-Variable dm.left)
-$if(%pui_mini_mode%,,$ifgreater($get(sb),0,$ifgreater($get(bh),0,$if($strcmp($getpvar(dm.left),lib),$panel(Library,JS Panel,0,0,$get(sb),$get(bh)),$panel(Browser,JS Panel,0,0,$get(sb),$get(bh))),),))
+// Oben links: Bibliothek oder Ordner-Browser (Reiter, Skin-Variable dm.left = dir für Ordner)
+$if(%pui_mini_mode%,,$ifgreater($get(sb),0,$ifgreater($get(bh),0,$if($strcmp($getpvar(dm.left),dir),$panel(Browser,JS Panel,0,0,$get(sb),$get(bh)),$panel(Library,JS Panel,0,0,$get(sb),$get(bh))),),))
 $if(%pui_mini_mode%,,$ifgreater($get(sb),0,$panel(Sidebar,JS Panel,0,$get(bh),$get(sb),$eval($get(mid) - $get(bh))),))
 // Rechts die Titelliste, oder die Jetzt-läuft-Ansicht, solange dm.view "np" ist
 $if(%pui_mini_mode%,,$if($strcmp($getpvar(dm.view),np),$panel(NowPlaying,JS Panel,$get(sb),0,$eval(%_width% - $get(sb)),$get(mid)),$panel(Playlist,JS Panel,$get(sb),0,$eval(%_width% - $get(sb)),$get(mid))))

@@ -48,7 +48,7 @@ Bedienung der Titelliste und der Steuerleiste wie bei [Dark Minimal](../dark-min
 | Aktion | Wirkung |
 |---|---|
 | Trennlinien ziehen (rechter Rand der linken Spalte, Linie zwischen Ordner/Bibliothek und Playlists) | Breite bzw. Höhe ändern, als Anteil gespeichert (Skin-Variablen `dm.sbw`, `dm.bh`); Doppelklick stellt 40 % bzw. 55 % wieder her |
-| Reiter ORDNER / BIBLIOTHEK oben links | zwischen Ordner-Browser und Bibliothek wechseln (Skin-Variable `dm.left`) |
+| Reiter BIBLIOTHEK / ORDNER oben links | zwischen Bibliothek (Standard) und Ordner-Browser wechseln (Skin-Variable `dm.left`) |
 | Bibliothek: tippen | suchen (einfache Wörter oder foobar2000-Abfragen wie `genre IS rock`); Esc leert die Suche |
 | Bibliothek: Klick / + / Doppelklick auf Titel | auf- und zuklappen / zur Playlist hinzufügen / Titel hinzufügen (Tastatur: Pfeile, Enter) |
 | Bibliothek: Rechtsklick | Abspielen, Zur Playlist hinzufügen, Als neue Playlist öffnen, Ansicht (Interpret › Album, Album, Genre › Interpret › Album, Jahr › Album, Album-Cover), Bibliothek einrichten |
@@ -61,7 +61,7 @@ Bedienung der Titelliste und der Steuerleiste wie bei [Dark Minimal](../dark-min
 | Rechtsklick auf die Titelliste › Nach Album gruppieren | Gruppen ein/aus (Titel ohne Album-Tag werden nach Ordner gruppiert) |
 | Klick aufs Cover in der Steuerleiste | Jetzt-läuft-Ansicht ein/aus (Skin-Variable `dm.view`); zurück auch mit „‹ Titelliste“, Klick aufs große Cover oder Esc |
 | Klick auf den Titel in der Steuerleiste | in der Titelliste zum laufenden Titel springen |
-| „+ Hinzufügen“ in der Kopfzeile der Titelliste (auch im Rechtsklick-Menü) | Dateien, Ordner oder eine Playlist-Datei in die aktive Playlist laden |
+| Rechtsklick auf die Titelliste › Dateien / Ordner hinzufügen, Playlist laden | foobar2000-Dialoge; die aktive Playlist bekommt die Titel |
 | Mini-Button neben der Lautstärke, *View › Panels UI › Skin commands › Mini-Modus* | Mini-Modus ein/aus |
 | Mini-Modus: Textbereich ziehen | Fenster verschieben |
 | Mini-Modus: ↗ oben rechts oder Rechtsklick › Volle Ansicht | zurück zur vollen Ansicht |

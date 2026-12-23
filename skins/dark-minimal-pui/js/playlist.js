@@ -2,7 +2,8 @@
 // Titelliste der aktiven Playlist mit Kopfzeile (Name, Anzahl, Dauer) und Spalten, auf Wunsch
 // nach Alben gruppiert (Albumkopf mit Cover, Interpret, Jahr, Titelzahl, Dauer).
 // Auswahl mit Klick / Strg / Umschalt, Doppelklick oder Enter spielt, Entf entfernt,
-// Dateien hineinziehen oder "+ Hinzufügen" fügt sie an, Rechtsklick: Kontextmenü bzw. Skin-Menü.
+// Hineinziehen (Bibliothek, Ordner-Browser, Explorer) fügt an der Stelle ein, Rechtsklick: Kontextmenü
+// bzw. Skin-Menü (dort auch Dateien / Ordner hinzufügen).
 window.DefineScript('Dark Minimal: Titelliste', { author: 'Andrej Golenko', version: '0.2.0' });
 include('common.js');
 
@@ -46,8 +47,6 @@ const COVER_MAX = 400;
 // ---------- Layout ----------
 function layout() {
     R.header = { x: 0, y: 0, w: W, h: px(72) };
-    const aw = px(116);
-    R.add = { x: W - px(24) - aw, y: px(20), w: aw, h: px(32) };
     R.colHdr = { x: 0, y: R.header.h, w: W, h: px(28) };
     R.rowH = px(30);
     R.list = { x: 0, y: R.header.h + R.colHdr.h, w: W, h: Math.max(0, H - R.header.h - R.colHdr.h) };
@@ -165,7 +164,7 @@ function on_paint(gr) {
 
     if (!list.count) {
         drawTop(gr);
-        gr.GdiDrawText('Diese Playlist ist leer. Dateien hierher ziehen oder „+ Hinzufügen“.', F.row, C.faint, r.x, r.y, r.w, Math.min(r.h, px(120)), TXT | DT_CENTER);
+        gr.GdiDrawText('Diese Playlist ist leer. Titel aus Bibliothek, Ordner-Browser oder Explorer hierher ziehen.', F.row, C.faint, r.x, r.y, r.w, Math.min(r.h, px(120)), TXT | DT_CENTER);
         return;
     }
     const playIdx = playingIndex();
@@ -192,12 +191,11 @@ function on_paint(gr) {
 
 function drawTop(gr) {
     const name = list.p >= 0 ? plman.GetPlaylistName(list.p) : 'Keine Playlist';
-    const textW = Math.max(0, R.add.x - px(40));
+    const textW = Math.max(0, W - px(48));
     gr.GdiDrawText(name, F.title, C.text, px(24), px(12), textW, px(34), TXT);
     const sub = list.count === 1 ? '1 Titel' : list.count + ' Titel';
     const albums = settings.group && groups.length ? '  ·  ' + groups.length + (groups.length === 1 ? ' Album' : ' Alben') : '';
     gr.GdiDrawText(list.count ? sub + albums + '  ·  ' + fmtTime(list.duration, true) : sub, F.small, C.dim, px(24), px(46), textW, px(18), TXT);
-    drawAddButton(gr);
 
     const h = R.colHdr, cols = R.cols;
     const head = (text, c, flags) => gr.GdiDrawText(text, F.label, C.faint, c.x, h.y, c.w - px(12), h.h, TXT | (flags || 0));
@@ -268,20 +266,8 @@ function scrollbarRect() {
     return { track, thumb: { x: track.x + px(3), y: ty, w: px(4), h: th }, maxOff };
 }
 
-// "+ Hinzufügen": umrandete Pille, beim Überfahren gefüllt
-function drawAddButton(gr) {
-    const b = R.add, hot = hover === 'add' || addMenuOpen, r = b.h / 2;
-    if (hot) roundRect(gr, b.x, b.y, b.w, b.h, r, C.hover);
-    else gr.DrawRoundRect(b.x, b.y, b.w - 1, b.h - 1, Math.floor((b.h - 1) / 2), Math.floor((b.h - 1) / 2), 1, C.line);
-    const cx = b.x + px(20), cy = b.y + b.h / 2, a = px(5), lw = Math.max(1, px(2));
-    gr.FillSolidRect(Math.round(cx - a), Math.round(cy - lw / 2), a * 2, lw, C.accent);
-    gr.FillSolidRect(Math.round(cx - lw / 2), Math.round(cy - a), lw, a * 2, C.accent);
-    gr.GdiDrawText('Hinzufügen', F.small, hot ? C.text : C.dim, b.x + px(32), b.y, b.w - px(40), b.h, TXT);
-}
-
 // ---------- Maus ----------
 function hitTest(x, y) {
-    if (inside(x, y, R.add)) return 'add';
     const sb = scrollbarRect();
     if (sb && inside(x, y, sb.track)) return 'scroll';
     if (inside(x, y, R.list)) {
@@ -302,7 +288,7 @@ function on_mouse_move(x, y) {
         return;
     }
     const id = hitTest(x, y);
-    if (id !== hover) { hover = id; window.SetCursor(id === 'add' ? IDC_HAND : IDC_ARROW); window.Repaint(); }
+    if (id !== hover) { hover = id; window.Repaint(); }
 }
 function on_mouse_leave() { if (!drag && hover) { hover = ''; window.Repaint(); } }
 
@@ -322,9 +308,7 @@ function on_mouse_lbtn_down(x, y, mask) {
     }
 }
 function on_mouse_lbtn_up(x, y) {
-    const wasDrag = drag;
     drag = null;
-    if (!wasDrag && hitTest(x, y) === 'add') addMenu(R.add.x, R.add.y + R.add.h + px(4));
     window.Repaint();
 }
 function on_mouse_lbtn_dblclk(x, y) {
@@ -398,18 +382,6 @@ function handleAddItems(id, base) {
     const item = ADD_ITEMS.find(([n]) => base + n === id);
     if (item) item[2]();
     return !!item;
-}
-let addMenuOpen = false;
-function addMenu(x, y) {
-    const menu = window.CreatePopupMenu();
-    appendAddItems(menu, 0);
-    addMenuOpen = true;
-    window.Repaint();
-    const id = menu.TrackPopupMenu(x, y);
-    addMenuOpen = false;
-    hover = '';
-    window.Repaint();
-    handleAddItems(id, 0);
 }
 
 function on_mouse_rbtn_up(x, y) {
