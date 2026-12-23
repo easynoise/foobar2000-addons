@@ -11,7 +11,9 @@ components/   Komponenten in C++ (je Komponente ein Ordner)
 ## Skins
 | Skin | Beschreibung |
 |---|---|
-| – | Noch keine Skins |
+| [Dark Minimal](skins/dark-minimal/) | Dunkles, flaches Komplett-Layout: Playlists, Titelliste, Steuerung (JS Panel) |
+| [Mini-Player](skins/mini-player/) | Kompakter Player mit Cover-Hintergrund, quer oder hoch (JS Panel) |
+| [Dark Minimal (Panels UI)](skins/dark-minimal-pui/) | Dark Minimal als Komplett-Skin: nach Alben gruppierte Titelliste, Jetzt-läuft-Ansicht mit großem Cover, Bibliothek mit Suche, Ordner-Browser, Mini-Modus (Panels UI + JS Panel) |
 
 ## Komponenten
 | Komponente | Beschreibung |
