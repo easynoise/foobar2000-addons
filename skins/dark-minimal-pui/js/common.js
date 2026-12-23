@@ -38,7 +38,6 @@ const C = {
     text: RGB(232, 233, 236),
     dim: RGB(138, 143, 153),
     faint: RGB(88, 93, 103),
-    danger: RGB(232, 17, 35),
     accent: ACCENTS[0][1],
 };
 
@@ -93,7 +92,6 @@ function makeFonts() {
     F.npArtist = gdi.Font('Segoe UI', px(12), 0);
     F.time = gdi.Font('Segoe UI', px(11), 0);
     F.note = gdi.Font('Segoe UI Symbol', px(22), 0);
-    F.caption = gdi.Font('Segoe UI', px(12), 0);
 }
 makeFonts();
 
