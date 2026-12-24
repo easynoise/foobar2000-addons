@@ -254,6 +254,7 @@ function itemAt(x, y) {
 // ---------- Zeichnen ----------
 function on_paint(gr) {
     if (!W || !H) return;
+    hq(gr);
     gr.FillSolidRect(0, 0, W, H, C.sidebar);
     drawTabs(gr, 'lib', hoverBtn);
 
@@ -262,8 +263,12 @@ function on_paint(gr) {
     if (s.w > px(60)) {
         roundRect(gr, s.x, s.y, s.w, s.h, px(6), focused || query ? C.select : C.hover);
         const cx = s.x + px(14), cy = s.y + s.h / 2, lw = Math.max(1, px(1.5)), col = query ? C.text : C.faint;
-        gr.DrawEllipse(cx - px(5), cy - px(5), px(9), px(9), lw, col);
-        gr.DrawLine(cx + px(3), cy + px(3), cx + px(6), cy + px(6), lw, col);
+        // Lupe: Kreis bei (1,1) Größe 9, Stiel von (9,9) nach (12,12), in einer 14er-Box
+        ssIcon(gr, 'mag:' + col, cx - px(6), cy - px(6), px(14), px(14), (g, bb) => {
+            const k = bb.w / px(14), q = (v) => px(v) * k;
+            g.DrawEllipse(q(1), q(1), q(9), q(9), lw * k, col);
+            g.DrawLine(q(9), q(9), q(12), q(12), lw * k, col);
+        });
         const tx = s.x + px(28), tw = s.w - px(28) - (query ? px(30) : px(8));
         if (query) {
             gr.GdiDrawText(query, F.row, C.text, tx, s.y, tw, s.h, TXT);
@@ -274,8 +279,12 @@ function on_paint(gr) {
             const c = clearBtn(), hot = hoverBtn === 'clear';
             if (hot) roundRect(gr, c.x, c.y, c.w, c.h, px(5), C.hover);
             const m = c.x + c.w / 2, n = c.y + c.h / 2, a = px(4);
-            gr.DrawLine(m - a, n - a, m + a, n + a, lw, hot ? C.text : C.dim);
-            gr.DrawLine(m - a, n + a, m + a, n - a, lw, hot ? C.text : C.dim);
+            const xc = hot ? C.text : C.dim;
+            ssIcon(gr, 'x:' + xc, m - a - px(2), n - a - px(2), a * 2 + px(4), a * 2 + px(4), (g, bb) => {
+                const k = bb.w / (a * 2 + px(4)), o = px(2) * k, e = (px(2) + a * 2) * k;
+                g.DrawLine(o, o, e, e, lw * k, xc);
+                g.DrawLine(o, e, e, o, lw * k, xc);
+            });
         } else {
             const ph = libTotal ? 'In ' + libTotal + ' Titeln suchen' : 'Suchen';
             gr.GdiDrawText(ph, F.row, C.faint, tx, s.y, tw, s.h, TXT);
@@ -298,8 +307,12 @@ function on_paint(gr) {
         const x0 = px(14) + n.level * INDENT(), cy = y + rh / 2;
         if (!n.leaf) {
             const open = expanded.has(n.path), col = hot ? C.text : C.faint, a = px(4);
-            if (open) gr.FillPolygon(col, 0, [x0, cy - a / 2, x0 + a * 2, cy - a / 2, x0 + a, cy + a]);
-            else gr.FillPolygon(col, 0, [x0 + a / 2, cy - a, x0 + a / 2 + a * 1.5, cy, x0 + a / 2, cy + a]);
+            // Dreieck ▾ / ▸ in einer Box von 2a × 2a ab (x0, cy − a)
+            ssIcon(gr, 'tri:' + open + ':' + col, x0, cy - a, a * 2, a * 2, (g, bb) => {
+                const k = bb.w / (a * 2), A = a * k;
+                if (open) g.FillPolygon(col, 0, [0, A / 2, A * 2, A / 2, A, A * 2]);
+                else g.FillPolygon(col, 0, [A / 2, 0, A * 2, A, A / 2, A * 2]);
+            });
         }
         const tx = x0 + px(16);
         const right = hot ? W - px(42) : W - px(14);
@@ -349,14 +362,18 @@ function paintGrid(gr) {
             const b = tileButtons(t);
             for (const id of ['play', 'add']) {
                 const r = b[id], on = hoverBtn === id;
-                gr.FillEllipse(r.x, r.y, r.w, r.h, on ? C.accent : RGBA(20, 21, 24, 220));
-                const m = r.x + r.w / 2, q = r.y + r.h / 2, a = px(5), col = on ? C.bar : C.text;
-                if (id === 'play') gr.FillPolygon(col, 0, [m - a * 0.7, q - a, m + a, q, m - a * 0.7, q + a]);
-                else {
-                    const lw = Math.max(1, px(2));
-                    gr.FillSolidRect(Math.round(m - a), Math.round(q - lw / 2), a * 2, lw, col);
-                    gr.FillSolidRect(Math.round(m - lw / 2), Math.round(q - a), lw, a * 2, col);
-                }
+                const col = on ? C.bar : C.text, bg = on ? C.accent : RGBA(20, 21, 24, 220);
+                // Runder Knopf mit ▶ bzw. +, als ein kantenglattes Bild
+                ssIcon(gr, 'tbtn:' + id + ':' + bg + ':' + col, r.x, r.y, r.w, r.h, (g, bb) => {
+                    const k = bb.w / r.w, m = bb.w / 2, a = px(5) * k;
+                    g.FillEllipse(0, 0, bb.w, bb.h, bg);
+                    if (id === 'play') g.FillPolygon(col, 0, [m - a * 0.6, m - a, m + a, m, m - a * 0.6, m + a]);
+                    else {
+                        const lw = Math.max(1, px(2)) * k;
+                        g.FillSolidRect(m - a, m - lw / 2, a * 2, lw, col);
+                        g.FillSolidRect(m - lw / 2, m - a, lw, a * 2, col);
+                    }
+                });
             }
         }
         gr.GdiDrawText(n.label, F.row, hot || i === selected ? C.text : C.dim, t.x, t.y + t.h + px(6), t.w, px(18), TXT);

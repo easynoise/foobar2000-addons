@@ -99,6 +99,27 @@ function roundRect(gr, x, y, w, h, r, col) {
     else gr.FillRoundRect(x, y, w, h, r, r, col);
 }
 
+// Kantenglatte Symbole: JS Panel glättet Formen nicht (SetSmoothingMode wirkt nicht). Darum
+// in 4-facher Größe einmal vorzeichnen und verkleinert einsetzen; fn(g, box) zeichnet in
+// box = {x:0, y:0, w, h}, key enthält alles, was das Aussehen ändert.
+const SS = 4, ssCache = new Map();
+function ssIcon(gr, key, x, y, w, h, fn) {
+    w = Math.round(w); h = Math.round(h);
+    if (w <= 0 || h <= 0) return;
+    const k = key + '@' + w + 'x' + h;
+    let img = ssCache.get(k);
+    if (!img) {
+        if (ssCache.size > 300) ssCache.clear();
+        img = gdi.CreateImage(w * SS, h * SS);
+        const g = img.GetGraphics();
+        fn(g, { x: 0, y: 0, w: w * SS, h: h * SS });
+        img.ReleaseGraphics(g);
+        ssCache.set(k, img);
+    }
+    gr.DrawImage(img, Math.round(x), Math.round(y), w, h, 0, 0, img.Width, img.Height);
+}
+function ssCircle(gr, x, y, d, col) { ssIcon(gr, 'circle:' + col, x, y, d, d, (g, b) => g.FillEllipse(0, 0, b.w, b.h, col)); }
+
 // ---------- Layout ----------
 function layout() {
     const px = (n) => Math.round(n * s);
@@ -273,7 +294,11 @@ function on_paint(gr) {
     }
 
     // Steuerung
-    if (R.ctrl.w >= px(120)) buttons.forEach((b) => b.draw(gr, b));
+    if (R.ctrl.w >= px(120)) buttons.forEach((b) => {
+        // kantenglatt über ssIcon; Schlüssel: Knopf, Hover, Wiedergabezustand, Akzentfarbe
+        const key = b.id + ':' + (hover === b.id) + ':' + (fb.IsPlaying && !fb.IsPaused) + ':' + accent;
+        ssIcon(gr, key, b.x, b.y, b.w, b.h, (g, bb) => b.draw(g, Object.assign({}, b, bb)));
+    });
 
     // Fortschritt
     const sk = R.seek, len = fb.PlaybackLength, active = fb.IsPlaying && len > 0;
@@ -284,7 +309,7 @@ function on_paint(gr) {
     roundRect(gr, sk.x, ty, Math.round(sk.w * pos), th, th / 2, accent);
     if (hot) {
         const k = px(11);
-        gr.FillEllipse(sk.x + Math.round(sk.w * pos) - k / 2, sk.y + (sk.h - k) / 2, k, k, C.text);
+        ssCircle(gr, sk.x + Math.round(sk.w * pos) - k / 2, sk.y + (sk.h - k) / 2, k, C.text);
     }
 
     // Zeiten
@@ -303,10 +328,14 @@ function on_paint(gr) {
     if (fullBtn) {
         const b = fullBtn, hot = hover === 'full', col = hot ? C.text : C.faint;
         if (hot) roundRect(gr, b.x, b.y, b.w, b.h, px(5), RGBA(255, 255, 255, 30));
-        const x0 = b.x + px(6), y0 = b.y + px(6), sz = px(12), lw = Math.max(1, px(1.4));
-        gr.DrawLine(x0, y0 + sz, x0 + sz, y0, lw, col);
-        gr.DrawLine(x0 + px(5), y0, x0 + sz, y0, lw, col);
-        gr.DrawLine(x0 + sz, y0, x0 + sz, y0 + px(7), lw, col);
+        const lw = Math.max(1, px(1.4));
+        // Pfeil ↗ in der Knopf-Box: Linie (6,18)→(18,6), Spitze nach links und unten
+        ssIcon(gr, 'full:' + col, b.x, b.y, b.w, b.h, (g, bb) => {
+            const k = bb.w / b.w, q = (v) => px(v) * k;
+            g.DrawLine(q(6), q(18), q(18), q(6), lw * k, col);
+            g.DrawLine(q(11), q(6), q(18), q(6), lw * k, col);
+            g.DrawLine(q(18), q(6), q(18), q(13), lw * k, col);
+        });
     }
 
     // Einblendung (Lautstärke usw.)

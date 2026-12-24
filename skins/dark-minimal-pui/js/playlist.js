@@ -159,6 +159,7 @@ function on_get_album_art_done(handle, art_id, image) {
 // ---------- Zeichnen ----------
 function on_paint(gr) {
     if (!W || !H) return;
+    hq(gr);
     gr.FillSolidRect(0, 0, W, H, C.bg);
     const cols = R.cols, r = R.list;
 
@@ -245,7 +246,7 @@ function drawTrack(gr, i, y, isPlaying) {
             gr.FillSolidRect(Math.round(cx), Math.round(cy - 5 * u), Math.round(3 * u), Math.round(10 * u), C.accent);
             gr.FillSolidRect(Math.round(cx + 6 * u), Math.round(cy - 5 * u), Math.round(3 * u), Math.round(10 * u), C.accent);
         } else {
-            gr.FillPolygon(C.accent, 0, [cx, cy - 6 * u, cx + 10 * u, cy, cx, cy + 6 * u]);
+            ssIcon(gr, 'pl-play:' + C.accent, cx, cy - 6 * u, 10 * u, 12 * u, (g, bb) => g.FillPolygon(C.accent, 0, [0, 0, bb.w, bb.h / 2, 0, bb.h]));
         }
     } else {
         gr.GdiDrawText(t[0], F.small, C.faint, cols.num.x, y, cols.num.w - px(8), R.rowH, TXT);
@@ -527,7 +528,7 @@ function drawDropLine(gr) {
     const y = R.list.y + (k - list.offset) * R.rowH;
     if (y < R.list.y - 1 || y > R.list.y + R.list.h + 1) return;
     gr.FillSolidRect(px(20), y - 1, W - px(40), px(2), C.accent);
-    gr.FillEllipse(px(14), y - px(3), px(7), px(7), C.accent);
+    ssCircle(gr, px(14), y - px(3), px(7), C.accent);
 }
 
 // Vom Ordner-Browser gezogene Dateien/Ordner: anhängen lassen, danach an die Zielstelle schieben

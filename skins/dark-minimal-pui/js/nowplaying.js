@@ -107,6 +107,7 @@ function tintFrom(img) {
 // ---------- Zeichnen ----------
 function on_paint(gr) {
     if (!W || !H) return;
+    hq(gr);
     if (background) gr.DrawImage(background, 0, 0, W, H, 0, 0, W, H);
     else gr.FillSolidRect(0, 0, W, H, C.bg);
 
@@ -114,8 +115,13 @@ function on_paint(gr) {
     const b = R.back, hotBack = hover === 'back';
     roundRect(gr, b.x, b.y, b.w, b.h, b.h / 2, hotBack ? RGBA(255, 255, 255, 28) : RGBA(255, 255, 255, 12));
     const ax = b.x + px(18), ay = b.y + b.h / 2, u = px(1), lw = Math.max(1.5, 1.8 * u);
-    gr.DrawLine(ax + 3 * u, ay - 5 * u, ax - 2 * u, ay, lw, hotBack ? C.text : C.dim);
-    gr.DrawLine(ax - 2 * u, ay, ax + 3 * u, ay + 5 * u, lw, hotBack ? C.text : C.dim);
+    const bc = hotBack ? C.text : C.dim;
+    // Pfeil ‹ in einer 10 × 14-Box ab (ax − 4, ay − 7)
+    ssIcon(gr, 'back:' + bc, ax - 4 * u, ay - 7 * u, 10 * u, 14 * u, (g, bb) => {
+        const k = bb.w / (10 * u), q = (v) => v * u * k;
+        g.DrawLine(q(7), q(2), q(2), q(7), lw * k, bc);
+        g.DrawLine(q(2), q(7), q(7), q(12), lw * k, bc);
+    });
     gr.GdiDrawText('Titelliste', F.small, hotBack ? C.text : C.dim, b.x + px(30), b.y, b.w - px(36), b.h, TXT);
 
     // Cover mit weichem Schatten

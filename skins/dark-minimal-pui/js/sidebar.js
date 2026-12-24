@@ -24,6 +24,7 @@ function on_size(w, h) { W = w; H = h; clampOffset(); }
 
 function on_paint(gr) {
     if (!W || !H) return;
+    hq(gr);
     gr.FillSolidRect(0, 0, W, H, C.sidebar);
     if (browserShown()) gr.FillSolidRect(px(12), 0, W - px(24), 1, C.line);   // Trennlinie zum Ordner-Browser
     gr.GdiDrawText('PLAYLISTS', F.label, C.faint, px(20), px(20), W - px(40), px(20), TXT);

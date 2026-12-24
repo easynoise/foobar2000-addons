@@ -110,6 +110,39 @@ function fmtTime(sec, round) {
 function volToPos(db) { return clamp((Math.pow(10, db / 50) - 0.01) / 0.99, 0, 1); }
 function posToVol(p) { return clamp(50 * Math.log10(0.99 * p + 0.01), -100, 0); }
 
+// Am Anfang jedes on_paint aufgerufen; bleibt als Stelle für Zeichen-Einstellungen.
+// (SetSmoothingMode nimmt JS Panel an, glättet aber nicht – dafür gibt es ssIcon.)
+function hq(gr) {}
+
+// Kantenglatte Symbole: in 4-facher Größe einmal vorzeichnen, beim Zeichnen verkleinert
+// einsetzen (das Verkleinern glättet die Kanten). fn(g, box) zeichnet in box = {x:0, y:0, w, h};
+// key muss alles enthalten, was das Aussehen ändert (Farbe, Zustand).
+const SS = 4, ssCache = new Map();
+function ssIcon(gr, key, x, y, w, h, fn) {
+    w = Math.round(w); h = Math.round(h);
+    if (w <= 0 || h <= 0) return;
+    const k = key + '@' + w + 'x' + h;
+    let img = ssCache.get(k);
+    if (!img) {
+        if (ssCache.size > 600) ssCache.clear();
+        img = gdi.CreateImage(w * SS, h * SS);
+        const g = img.GetGraphics();
+        fn(g, { x: 0, y: 0, w: w * SS, h: h * SS });
+        img.ReleaseGraphics(g);
+        ssCache.set(k, img);
+    }
+    gr.DrawImage(img, Math.round(x), Math.round(y), w, h, 0, 0, img.Width, img.Height);
+}
+// Häufige Formen, kantenglatt
+function ssCircle(gr, x, y, d, col) { ssIcon(gr, 'circle:' + col, x, y, d, d, (g, b) => g.FillEllipse(0, 0, b.w, b.h, col)); }
+function ssPlus(gr, b, col, armPx, lwPx) {
+    ssIcon(gr, 'plus:' + col + ':' + armPx + ':' + lwPx, b.x, b.y, b.w, b.h, (g, bb) => {
+        const k = bb.w / b.w, cx = bb.w / 2, cy = bb.h / 2, a = armPx * k, lw = lwPx * k;
+        g.FillSolidRect(cx - a, cy - lw / 2, a * 2, lw, col);
+        g.FillSolidRect(cx - lw / 2, cy - a, lw, a * 2, col);
+    });
+}
+
 function roundRect(gr, x, y, w, h, r, col) {
     if (w <= 0 || h <= 0) return;
     r = Math.min(r, w / 2, h / 2);

@@ -117,6 +117,27 @@ function roundRect(gr, x, y, w, h, r, col) {
     else gr.FillRoundRect(x, y, w, h, r, r, col);
 }
 
+// Kantenglatte Symbole: JS Panel glättet Formen nicht (SetSmoothingMode wirkt nicht). Darum
+// in 4-facher Größe einmal vorzeichnen und verkleinert einsetzen; fn(g, box) zeichnet in
+// box = {x:0, y:0, w, h}, key enthält alles, was das Aussehen ändert.
+const SS = 4, ssCache = new Map();
+function ssIcon(gr, key, x, y, w, h, fn) {
+    w = Math.round(w); h = Math.round(h);
+    if (w <= 0 || h <= 0) return;
+    const k = key + '@' + w + 'x' + h;
+    let img = ssCache.get(k);
+    if (!img) {
+        if (ssCache.size > 300) ssCache.clear();
+        img = gdi.CreateImage(w * SS, h * SS);
+        const g = img.GetGraphics();
+        fn(g, { x: 0, y: 0, w: w * SS, h: h * SS });
+        img.ReleaseGraphics(g);
+        ssCache.set(k, img);
+    }
+    gr.DrawImage(img, Math.round(x), Math.round(y), w, h, 0, 0, img.Width, img.Height);
+}
+function ssCircle(gr, x, y, d, col) { ssIcon(gr, 'circle:' + col, x, y, d, d, (g, b) => g.FillEllipse(0, 0, b.w, b.h, col)); }
+
 // ---------- Layout ----------
 function layout() {
     const px = (n) => Math.round(n * s);
@@ -248,6 +269,15 @@ function toggleShuffle() { plman.PlaybackOrder = isShuffle() ? 0 : 4; }
 function cycleRepeat() { plman.PlaybackOrder = [1, 2, 0][repeatMode()]; }
 
 // ---------- Icons ----------
+function iconState(id) {
+    switch (id) {
+        case 'play': return (fb.IsPlaying && !fb.IsPaused ? 'pause' : 'play') + (hover === 'play' ? ':h' : '');
+        case 'shuffle': return isShuffle() + ':' + C.accent;
+        case 'repeat': return repeatMode() + ':' + C.accent;
+        case 'mute': { const p = volToPos(fb.Volume); return fb.Volume <= -100 ? 'm' : p > 0.75 ? 3 : p > 0.4 ? 2 : p > 0.05 ? 1 : 0; }
+        default: return '';
+    }
+}
 function drawPlay(gr, b, col) {
     const playing = fb.IsPlaying && !fb.IsPaused;
     gr.FillEllipse(b.x, b.y, b.w, b.h, hover === 'play' ? RGB(255, 255, 255) : C.text);
@@ -289,7 +319,6 @@ function drawRepeat(gr, b, col) {
     gr.DrawRoundRect(Math.round(cx - 8 * u), Math.round(cy - 5 * u), Math.round(16 * u), Math.round(10 * u), 3 * u, 3 * u, lw, col);
     gr.FillSolidRect(Math.round(cx - 1 * u), Math.round(cy - 7 * u), Math.round(4 * u), Math.round(4 * u), C.bar);
     gr.FillPolygon(col, 0, [cx - 1 * u, cy - 8.5 * u, cx + 3.5 * u, cy - 5 * u, cx - 1 * u, cy - 1.5 * u]);
-    if (mode === 2) gr.GdiDrawText('1', F.label, col, b.x, Math.round(cy - 5 * u), b.w, Math.round(10 * u), DT_CENTER | TXT);
     if (mode) gr.FillEllipse(cx - 1.5 * u, b.y + b.h - 2 * u, 3 * u, 3 * u, col);
 }
 
@@ -333,7 +362,7 @@ function paintSidebar(gr) {
             roundRect(gr, px(8), y + px(8), px(3), R.plRowH - px(16), px(1.5), C.accent);
         }
         else if (hover === 'pl:' + i) roundRect(gr, px(8), y, r.w - px(16), R.plRowH, px(6), C.hover);
-        if (i === playing && fb.IsPlaying) gr.FillEllipse(px(14), y + R.plRowH / 2 - px(3), px(6), px(6), C.accent);
+        if (i === playing && fb.IsPlaying) ssCircle(gr, px(14), y + R.plRowH / 2 - px(3), px(6), C.accent);
         const cntW = px(44);
         gr.GdiDrawText(plman.GetPlaylistName(i), active ? F.rowBold : F.row, active ? C.text : C.dim, px(26), y, r.w - px(34) - cntW, R.plRowH, TXT);
         gr.GdiDrawText(String(plman.PlaylistItemCount(i)), F.small, C.faint, r.w - px(12) - cntW, y, cntW, R.plRowH, TXT | DT_RIGHT);
@@ -381,7 +410,7 @@ function paintList(gr) {
                 gr.FillSolidRect(Math.round(cx), Math.round(cy - 5 * u), Math.round(3 * u), Math.round(10 * u), C.accent);
                 gr.FillSolidRect(Math.round(cx + 6 * u), Math.round(cy - 5 * u), Math.round(3 * u), Math.round(10 * u), C.accent);
             } else {
-                gr.FillPolygon(C.accent, 0, [cx, cy - 6 * u, cx + 10 * u, cy, cx, cy + 6 * u]);
+                ssIcon(gr, 'pl-play:' + C.accent, cx, cy - 6 * u, 10 * u, 12 * u, (g, bb) => g.FillPolygon(C.accent, 0, [0, 0, bb.w, bb.h / 2, 0, bb.h]));
             }
         } else {
             gr.GdiDrawText(t[0], F.small, C.faint, cols.num.x, y, cols.num.w - px(8), R.rowH, TXT);
@@ -437,7 +466,12 @@ function paintBar(gr) {
     buttons.forEach((b) => {
         let col = hover === b.id ? C.text : C.dim;
         if (pressed === b.id) col = C.accent;
-        b.draw(gr, b, col);
+        // kantenglatt über ssIcon; der Schlüssel enthält alles, was das Aussehen ändert
+        ssIcon(gr, b.id + ':' + col + ':' + iconState(b.id), b.x, b.y, b.w, b.h, (g, bb) => b.draw(g, bb, col));
+        if (b.id === 'repeat' && repeatMode() === 2) {
+            const u = b.h / 32;
+            gr.GdiDrawText('1', F.label, C.accent, b.x, Math.round(b.y + b.h / 2 - 5 * u), b.w, Math.round(10 * u), DT_CENTER | TXT);
+        }
     });
 
     // Seekbar
@@ -449,7 +483,7 @@ function paintBar(gr) {
     roundRect(gr, sk.x, ty, Math.round(sk.w * pos), th, th / 2, C.accent);
     if (seekHot) {
         const k = px(12);
-        gr.FillEllipse(sk.x + Math.round(sk.w * pos) - k / 2, sk.y + (sk.h - k) / 2, k, k, RGB(255, 255, 255));
+        ssCircle(gr, sk.x + Math.round(sk.w * pos) - k / 2, sk.y + (sk.h - k) / 2, k, RGB(255, 255, 255));
     }
     const cur = drag === 'seek' ? dragValue * len : fb.PlaybackTime;
     gr.GdiDrawText(playing ? fmtTime(cur) : '0:00', F.time, C.dim, R.timeL.x, R.timeL.y, R.timeL.w, R.timeL.h, TXT | DT_RIGHT);
@@ -463,7 +497,7 @@ function paintBar(gr) {
     roundRect(gr, v.x, ty - sk.y + v.y, Math.round(v.w * vp), th, th / 2, C.accent);
     if (volHot) {
         const k = px(12);
-        gr.FillEllipse(v.x + Math.round(v.w * vp) - k / 2, v.y + (v.h - k) / 2, k, k, RGB(255, 255, 255));
+        ssCircle(gr, v.x + Math.round(v.w * vp) - k / 2, v.y + (v.h - k) / 2, k, RGB(255, 255, 255));
     }
 }
 

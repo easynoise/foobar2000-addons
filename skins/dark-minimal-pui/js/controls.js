@@ -108,7 +108,6 @@ function drawRepeat(gr, b, col) {
     gr.DrawRoundRect(Math.round(cx - 8 * u), Math.round(cy - 5 * u), Math.round(16 * u), Math.round(10 * u), 3 * u, 3 * u, lw, col);
     gr.FillSolidRect(Math.round(cx - 1 * u), Math.round(cy - 7 * u), Math.round(4 * u), Math.round(4 * u), C.bar);
     gr.FillPolygon(col, 0, [cx - 1 * u, cy - 8.5 * u, cx + 3.5 * u, cy - 5 * u, cx - 1 * u, cy - 1.5 * u]);
-    if (mode === 2) gr.GdiDrawText('1', F.label, col, b.x, Math.round(cy - 5 * u), b.w, Math.round(10 * u), DT_CENTER | TXT);
     if (mode) gr.FillEllipse(cx - 1.5 * u, b.y + b.h - 2 * u, 3 * u, 3 * u, col);
 }
 function drawVolume(gr, b, col) {
@@ -133,9 +132,20 @@ function drawMini(gr, b, col) {
     gr.FillSolidRect(Math.round(cx + 0.5 * u), Math.round(cy + 0.5 * u), Math.round(5 * u), Math.round(3.5 * u), col);
 }
 
+function iconState(id) {
+    switch (id) {
+        case 'play': return (fb.IsPlaying && !fb.IsPaused ? 'pause' : 'play') + (hover === 'play' ? ':h' : '') + ':' + C.bar;
+        case 'shuffle': return isShuffle() + ':' + C.accent;
+        case 'repeat': return repeatMode() + ':' + C.accent + ':' + C.bar;
+        case 'mute': { const p = volToPos(fb.Volume); return fb.Volume <= -100 ? 'm' : p > 0.75 ? 3 : p > 0.4 ? 2 : p > 0.05 ? 1 : 0; }
+        default: return '';
+    }
+}
+
 // ---------- Zeichnen ----------
 function on_paint(gr) {
     if (!W || !H) return;
+    hq(gr);
     gr.FillSolidRect(0, 0, W, H, C.bar);
     gr.FillSolidRect(0, 0, W, 1, C.line);
 
@@ -158,7 +168,15 @@ function on_paint(gr) {
         }
     }
 
-    buttons.forEach((b) => b.draw(gr, b, pressed === b.id ? C.accent : hover === b.id ? C.text : C.dim));
+    // Symbole kantenglatt über ssIcon; der Schlüssel enthält alles, was ihr Aussehen ändert
+    buttons.forEach((b) => {
+        const col = pressed === b.id ? C.accent : hover === b.id ? C.text : C.dim;
+        ssIcon(gr, b.id + ':' + col + ':' + iconState(b.id), b.x, b.y, b.w, b.h, (g, bb) => b.draw(g, bb, col));
+        if (b.id === 'repeat' && repeatMode() === 2) {
+            const u = b.h / 32;
+            gr.GdiDrawText('1', F.label, C.accent, b.x, Math.round(b.y + b.h / 2 - 5 * u), b.w, Math.round(10 * u), DT_CENTER | TXT);
+        }
+    });
 
     const sk = R.seek, len = fb.PlaybackLength, playing = fb.IsPlaying && len > 0;
     const pos = drag === 'seek' ? dragValue : playing ? clamp(fb.PlaybackTime / len, 0, 1) : 0;
@@ -168,7 +186,7 @@ function on_paint(gr) {
     roundRect(gr, sk.x, ty, Math.round(sk.w * pos), th, th / 2, C.accent);
     if (seekHot) {
         const k = px(12);
-        gr.FillEllipse(sk.x + Math.round(sk.w * pos) - k / 2, sk.y + (sk.h - k) / 2, k, k, RGB(255, 255, 255));
+        ssCircle(gr, sk.x + Math.round(sk.w * pos) - k / 2, sk.y + (sk.h - k) / 2, k, RGB(255, 255, 255));
     }
     const cur = drag === 'seek' ? dragValue * len : fb.PlaybackTime;
     gr.GdiDrawText(playing ? fmtTime(cur) : '0:00', F.time, C.dim, R.timeL.x, R.timeL.y, R.timeL.w, R.timeL.h, TXT | DT_RIGHT);
@@ -180,7 +198,7 @@ function on_paint(gr) {
     roundRect(gr, v.x, vy, Math.round(v.w * vp), th, th / 2, C.accent);
     if (volHot) {
         const k = px(12);
-        gr.FillEllipse(v.x + Math.round(v.w * vp) - k / 2, v.y + (v.h - k) / 2, k, k, RGB(255, 255, 255));
+        ssCircle(gr, v.x + Math.round(v.w * vp) - k / 2, v.y + (v.h - k) / 2, k, RGB(255, 255, 255));
     }
 }
 

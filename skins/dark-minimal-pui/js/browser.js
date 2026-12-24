@@ -132,14 +132,10 @@ function drawDrives(gr, b, col) {
     gr.DrawRoundRect(Math.round(cx - 7 * u), Math.round(cy - 4 * u), Math.round(14 * u), Math.round(8 * u), 2 * u, 2 * u, lw, col);
     gr.FillEllipse(cx + 3 * u, cy - 1 * u, 2 * u, 2 * u, col);
 }
-function drawPlus(gr, b, col) {
-    const cx = Math.round(b.x + b.w / 2), cy = Math.round(b.y + b.h / 2), a = px(5), lw = Math.max(1, px(2));
-    gr.FillSolidRect(cx - a, cy - Math.floor(lw / 2), a * 2, lw, col);
-    gr.FillSolidRect(cx - Math.floor(lw / 2), cy - a, lw, a * 2, col);
-}
 
 function on_paint(gr) {
     if (!W || !H) return;
+    hq(gr);
     gr.FillSolidRect(0, 0, W, H, C.sidebar);
     drawTabs(gr, 'dir', hoverBtn);
     gr.GdiDrawText(path ? baseName(path) : 'Laufwerke', F.small, C.dim, px(20), px(40), W - px(40), px(18), TXT);
@@ -147,10 +143,12 @@ function on_paint(gr) {
     const up = btnUp(), dr = btnDrives();
     if (path) {
         if (hoverBtn === 'up') roundRect(gr, up.x, up.y, up.w, up.h, px(6), C.hover);
-        drawUp(gr, up, hoverBtn === 'up' ? C.text : C.dim);
+        const uc = hoverBtn === 'up' ? C.text : C.dim;
+        ssIcon(gr, 'up:' + uc, up.x, up.y, up.w, up.h, (g, bb) => drawUp(g, bb, uc));
     }
     if (hoverBtn === 'drives') roundRect(gr, dr.x, dr.y, dr.w, dr.h, px(6), C.hover);
-    drawDrives(gr, dr, hoverBtn === 'drives' ? C.text : C.dim);
+    const dc = hoverBtn === 'drives' ? C.text : C.dim;
+    ssIcon(gr, 'drives:' + dc, dr.x, dr.y, dr.w, dr.h, (g, bb) => drawDrives(g, bb, dc));
 
     const rh = ROW();
     if (!entries.length) {
@@ -170,7 +168,7 @@ function on_paint(gr) {
         if (hot) {
             const b = addBtn(y);
             if (hoverBtn === 'add') roundRect(gr, b.x, b.y, b.w, b.h, px(6), C.select);
-            drawPlus(gr, b, hoverBtn === 'add' ? C.accent : C.dim);
+            ssPlus(gr, b, hoverBtn === 'add' ? C.accent : C.dim, px(5), Math.max(1, px(2)));
         }
     }
     // Bildlaufleiste, nur wenn nötig
